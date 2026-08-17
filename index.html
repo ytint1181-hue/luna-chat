@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Luna AI</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: sans-serif;
+}
+
+body {
+  background: #171722;
+  height: 100vh;
+}
+
+.app {
+  width: 100%;
+  max-width: 430px;
+  height: 100vh;
+  margin: auto;
+  background: #1e1f2c;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+header {
+  background: #292a3b;
+  color: white;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.back {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 32px;
+}
+
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #eee;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 25px;
+}
+
+.info {
+  flex: 1;
+}
+
+.name {
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.online {
+  font-size: 12px;
+  color: #55efc4;
+}
+
+main {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.message {
+  max-width: 78%;
+  padding: 11px 15px;
+  border-radius: 18px;
+  font-size: 15px;
+  line-height: 1.5;
+  word-wrap: break-word;
+}
+
+.message.ai {
+  background: #36384d;
+  color: white;
+  align-self: flex-start;
+}
+
+.message.user {
+  background: #6c5ce7;
+  color: white;
+  align-self: flex-end;
+}
+
+.typing {
+  color: #aaa;
+  font-size: 12px;
+  padding: 5px 18px;
+  display: none;
+}
+
+footer {
+  padding: 10px;
+  display: flex;
+  gap: 8px;
+  background: #292a3b;
+}
+
+.plus {
+  width: 42px;
+  border: none;
+  border-radius: 50%;
+  background: #3a3b4e;
+  color: white;
+  font-size: 22px;
+}
+
+#input {
+  flex: 1;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 22px;
+  outline: none;
+  background: #3a3b4e;
+  color: white;
+  font-size: 15px;
+}
+
+#send {
+  width: 42px;
+  border: none;
+  border-radius: 50%;
+  background: #6c5ce7;
+  color: white;
+  font-size: 18px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<header>
+  <button class="back">‹</button>
+  <div class="avatar">🧸</div>
+
+  <div class="info">
+    <div class="name">Luna</div>
+    <div class="online">● Online</div>
+  </div>
+</header>
+
+<main id="chat">
+  <div class="message ai">
+    ဟယ်လို 👋<br>
+    ဒီနေ့ဘယ်လိုနေလဲ? 😊
+  </div>
+</main>
+
+<div class="typing" id="typing">
+  Luna စာရိုက်နေသည်...
+</div>
+
+<footer>
+  <button class="plus">＋</button>
+  <input id="input" type="text" placeholder="စာရိုက်ပါ..." />
+  <button id="send">➤</button>
+</footer>
+
+</div>
+
+<script>
+
+const API_URL = "https://script.google.com/macros/s/AKfycbzwbAx5pxMGH5cIXKcczS0wyxFRQNwj3OfbDgy3eh8KHSJQax7ktR-GGe-MQ4FG7wHU/exec";
+
+const input = document.getElementById("input");
+const send = document.getElementById("send");
+const chat = document.getElementById("chat");
+const typing = document.getElementById("typing");
+
+function addMessage(text, type) {
+  const div = document.createElement("div");
+
+  div.className = "message " + type;
+
+  div.textContent = text;
+
+  chat.appendChild(div);
+
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendMessage() {
+
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  addMessage(message, "user");
+
+  input.value = "";
+
+  typing.style.display = "block";
+
+  try {
+
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify({
+        message: message
+      })
+    });
+
+    const data = await response.json();
+
+    if (
+      data.candidates &&
+      data.candidates[0] &&
+      data.candidates[0].content &&
+      data.candidates[0].content.parts
+    ) {
+
+      const reply =
+        data.candidates[0].content.parts[0].text;
+
+      addMessage(reply, "ai");
+
+    } else if (data.error) {
+
+      addMessage(
+        "Gemini Error: " +
+        (data.error.message || "Unknown error"),
+        "ai"
+      );
+
+    } else {
+
+      addMessage(
+        "အကြောင်းပြန်ချက် မရရှိပါ။",
+        "ai"
+      );
+
+    }
+
+  } catch (error) {
+
+    addMessage(
+      "API ချိတ်ဆက်မရပါ။",
+      "ai"
+    );
+
+  }
+
+  typing.style.display = "none";
+}
+
+send.addEventListener("click", sendMessage);
+
+input.addEventListener("keypress", function(e) {
+  if (e.key === "Enter") {
+    sendMessage();
+  }
+});
+
+</script>
+
+</body>
+  </html>
